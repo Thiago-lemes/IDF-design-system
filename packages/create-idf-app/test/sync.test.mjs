@@ -31,7 +31,7 @@ describe("idf-sync", () => {
 
   it("o manifesto traz o CSS na ordem de importação e todo o core", () => {
     const m = manifesto(RAIZ).map((i) => i.destino);
-    assert.deepEqual(m.slice(0, 6), ["css/tokens.css", "css/motion.css", "css/marca.css", "css/series.css", "css/shell.css", "css/primitivos.css"]);
+    assert.deepEqual(m.slice(0, 7), ["css/tokens.css", "css/motion.css", "css/marca.css", "css/series.css", "css/shell.css", "css/primitivos.css", "css/graficos.css"]);
     assert.ok(m.includes("brand/marca-mascaras.css"), "o marca.css importa ../brand/marca-mascaras.css");
     assert.ok(m.includes("core/index.ts") && m.includes("core/api.ts"));
     assert.ok(m.every((d) => !d.endsWith(".test.ts")), "testes do core não vão para o projeto");

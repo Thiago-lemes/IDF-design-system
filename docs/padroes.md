@@ -77,8 +77,27 @@ Todo sistema é instalável (`manifest.webmanifest` com ícones 192, 512 e maska
 
 Arquivo: `@idf/ui/series.css` (depois de `tokens.css`). Uma cor por categoria (turma, modelo de culto, origem), a mesma em todas as telas, atribuída por posição na ordem em que o sistema de origem entrega as categorias; depois da sexta, recomeça. Cada token tem valor para o tema claro e para o escuro, validado com o validador da skill `dataviz` (luminosidade, croma, separação para daltonismo entre vizinhas) e com 3:1 sobre a superfície (`test/series.test.mjs`). `--serie-N-tom` guarda o tom original do Pastinho, para tinta suave (`color-mix(in srgb, var(--serie-N-tom) 14%, var(--surface))`) e faixa, onde o nome sempre acompanha. Série única (uma medida ao longo do tempo) usa `--brand`. A cor nunca é a única informação.
 
+## Gráficos
+
+Arquivo: `@idf/ui/graficos.css` (depois de `tokens.css`, `motion.css`, `series.css` e `primitivos.css`). Traz os tokens `--graf-*` e as classes `idf-*` dos gráficos; a página `docs/visual/06-graficos.html` mostra cada um funcionando com os arquivos reais. O gráfico é desenhado pelo sistema (SVG, Recharts ou outro); o design system decide **como ele se parece e se comporta**.
+
+**Escolha da forma, antes da cor.** Um número só é cartão de número (`idf-kpi`), não um gráfico de uma barra. Parte de um todo é barra segmentada (`idf-seg`), não rosca nem pizza. Uma razão contra um limite é medidor (`idf-medidor`). Duas medidas de escalas diferentes viram dois gráficos pequenos; **nunca eixo duplo**.
+
+**Cor.** Série única (uma medida, um ranking) usa `--graf-destaque`, que é o `--brand-line` da marca (contorno com 3:1 sobre a superfície; o laranja puro de uma marca clara não chega a isso). Várias séries usam `--serie-1` a `--serie-6`, a mesma cor para a mesma categoria em todas as telas; mais de seis, agrupe o resto em "Outros" (`--graf-outros`) em vez de repetir cores. Magnitude (calendário de calor, funil) usa a escala `--graf-seq-1` a `-5`, de um matiz só, o da marca. Acima/abaixo de uma referência usa `--graf-div-menos`, `--graf-div-centro` e `--graf-div-mais`. O texto sobre um preenchimento de série usa `--serie-N-sobre`, que passa em contraste nos dois temas (`test/graficos.test.mjs`). Texto nunca usa a cor da série: valor e rótulo ficam em `--text` e `--soft`, e a cor vai numa marca ao lado.
+
+**Marcas.** Barra até 24 px (`--graf-barra-max`), com ponta de dado arredondada em 4 px e base reta; linha de 2 px; ponto final de 8 px com anel de 2 px na cor da superfície; 2 px de vão entre preenchimentos que se tocam (sem borda); grade em hairline sólida, nunca tracejada. Rótulo direto só no extremo ou na ponta, nunca em todo ponto.
+
+**Interação.** Legenda sempre que houver duas séries ou mais; como botão, liga e desliga a série (ao menos uma fica ligada). Dica (`idf-dica`) no hover e no foco do teclado; nos gráficos de linha e área, as setas percorrem os pontos e Esc fecha. Todo gráfico tem **visão em tabela** (`idf-tabela-vista`) com os mesmos dados e, quando fizer sentido, exportação em CSV. Filtros de período ficam numa barra única acima de tudo que eles controlam, nunca dentro do cartão.
+
+**Estados.** Carregando usa `idf-skel` com o formato do gráfico (sem salto de layout); vazio explica o motivo e oferece uma ação; erro usa o painel `idf-erro` com o código de suporte.
+
+**Movimento.** Entrada dos gráficos por `data-anim` (`linha`, `cresce-x`, `cresce-y`, `pop`, `surge`) com `--t-grafico` (600 ms), `--t-grafico-linha` (1200 ms) e `--graf-cascata` (60 ms); tudo vai a zero em "reduzir movimento". A regra de animar só `transform` e `opacity` tem **uma exceção, o traço da linha** (`stroke-dashoffset`, só em `<path pathLength="1">`), porque é o que faz a linha "se desenhar".
+
+**Acessibilidade.** Cor nunca é a única informação (legenda, rótulo seletivo, dica e tabela). Status usa ícone e texto. Botões de legenda e de alternar têm 44 px em tela de toque.
+
 ## Shell e núcleo sem framework
 
 - `@idf/ui/shell.css`: o contrato em classes `idf-*` e atributos `data-*` dos padrões 1 e 2 (menu lateral de 236 px, 80 px recolhido, pílula com tema, sino e avatar, barra de abas flutuante no celular; cortes em 700 e 1024 px). O comentário no topo do arquivo mostra o HTML.
 - `@idf/ui/primitivos.css`: `idf-cartao`, `idf-kpis`, `idf-vazio`, `idf-carregando` e o painel de erro `idf-erro`.
+- `@idf/ui/graficos.css`: tokens e componentes de gráfico (ver "Gráficos").
 - `@idf/core` (TypeScript puro, sem DOM obrigatório): `criarCliente` (cookie, cabeçalho anti-CSRF configurável, Problem Details para `ErroApp`, nunca guarda token), `montarPainelErro` e `limparStack` (regra do padrão 5), `criarMenuRecolhido`, `criarTema` e `criarEstado` (a ponte com React, Vue ou JS puro é `assinar` + `ler`).

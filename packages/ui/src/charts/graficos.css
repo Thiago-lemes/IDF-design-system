@@ -1,0 +1,229 @@
+/* @idf/ui · gráficos: tokens e componentes. Importe depois de tokens.css, motion.css, series.css e primitivos.css.
+   Os componentes só leem papéis (--surface, --text, --soft, --line, --brand, --serie-N, --ok, --danger...).
+   Nenhuma cor solta aqui, exceto o texto sobre preenchimento de série (--serie-N-sobre), que depende do tema.
+
+   Regras do padrão (docs/padroes.md, "Gráficos"):
+   - Série única (uma medida ao longo do tempo, um ranking) usa --graf-destaque (o --brand-line da marca, que garante
+     3:1 sobre a superfície). Várias séries usam --serie-1 a --serie-6,
+     a mesma cor para a mesma categoria em todas as telas.
+   - Um eixo só. Duas medidas de escalas diferentes viram dois gráficos pequenos, nunca eixo duplo.
+   - Marcas finas: barra até --graf-barra-max, linha de --graf-linha, 2px de vão entre preenchimentos
+     (--graf-vao), ponta de dado arredondada (--graf-raio-ponta), base reta. Grade e eixo em hairline recessivo.
+   - Legenda sempre que houver duas séries ou mais. Rótulo direto só no extremo ou na ponta, nunca em todo ponto.
+   - Cor nunca é a única informação: todo gráfico tem tooltip e uma visão em tabela com os mesmos dados.
+   - Texto nunca usa a cor da série: valor e rótulo usam --text e --soft; a cor vai numa marca ao lado.
+   - Animação só explica entrada e troca de dados; as durações vão a 0 em "reduzir movimento". */
+
+/* ============================== TOKENS ============================== */
+:root {
+  --graf-grade: color-mix(in srgb, var(--line) 60%, var(--surface));       /* linhas de grade: hairline, sólida */
+  --graf-cursor: color-mix(in srgb, var(--soft) 50%, var(--surface));      /* guia vertical do hover */
+  --graf-outros: color-mix(in srgb, var(--soft) 45%, var(--surface));      /* "Outros", metas, comparação */
+
+  /* Cor de destaque das marcas: o contorno da marca (--brand-line, 3:1 sobre a superfície), não o preenchimento do botão */
+  --graf-destaque: var(--brand-line, var(--brand, var(--info)));
+
+  /* Escala sequencial (magnitude): um matiz só, da marca, do quase-fundo ao pleno */
+  --graf-seq-1: color-mix(in srgb, var(--graf-destaque) 12%, var(--surface));
+  --graf-seq-2: color-mix(in srgb, var(--graf-destaque) 30%, var(--surface));
+  --graf-seq-3: color-mix(in srgb, var(--graf-destaque) 52%, var(--surface));
+  --graf-seq-4: color-mix(in srgb, var(--graf-destaque) 76%, var(--surface));
+  --graf-seq-5: var(--graf-destaque);
+
+  /* Divergente (acima/abaixo de uma referência): dois polos que se leem como opostos + centro neutro */
+  --graf-div-mais: var(--info);
+  --graf-div-menos: var(--danger);
+  --graf-div-centro: var(--surface-2);
+
+  /* Marcas */
+  --graf-barra-max: 24px;
+  --graf-linha: 2px;
+  --graf-vao: 2px;
+  --graf-raio-ponta: 4px;
+
+  /* Movimento (as durações curtas do sistema, --t-*, continuam valendo para hover e foco) */
+  --t-grafico: 600ms;
+  --t-grafico-linha: 1200ms;
+  --graf-cascata: 60ms;
+  --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
+
+  /* Texto sobre preenchimento de série (a cor que passa em contraste, por tema) */
+  --serie-1-sobre: #14162e;  --serie-2-sobre: #ffffff;  --serie-3-sobre: #14162e;
+  --serie-4-sobre: #ffffff;  --serie-5-sobre: #14162e;  --serie-6-sobre: #14162e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --serie-1-sobre: #14162e;  --serie-2-sobre: #ffffff;  --serie-3-sobre: #ffffff;
+    --serie-4-sobre: #14162e;  --serie-5-sobre: #14162e;  --serie-6-sobre: #ffffff;
+  }
+}
+:root[data-tema="escuro"] {
+  --serie-1-sobre: #14162e;  --serie-2-sobre: #ffffff;  --serie-3-sobre: #ffffff;
+  --serie-4-sobre: #14162e;  --serie-5-sobre: #14162e;  --serie-6-sobre: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-grafico: 0ms; --t-grafico-linha: 0ms; --graf-cascata: 0ms; }
+}
+
+/* ============================== ÁREA DE DESENHO ============================== */
+/* <div class="idf-grafico"> envolve o <svg> e a dica. O svg ocupa a largura toda e escala com ela. */
+.idf-grafico { position: relative; min-width: 0; }
+.idf-grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.idf-grafico svg text { fill: var(--soft); font-family: inherit; font-size: 11px; }
+.idf-grafico svg text.idf-valor { fill: var(--text); font-weight: 700; }
+.idf-grafico svg text.idf-rotulo { fill: var(--text); font-size: 12.5px; }
+.idf-grafico svg text.idf-halo { fill: var(--text); font-size: 13px; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.idf-grafico[tabindex]:focus-visible { outline: 2px solid var(--graf-destaque); outline-offset: 4px; border-radius: var(--radius); }
+
+.idf-grade { stroke: var(--graf-grade); stroke-width: 1; }                 /* hairline sólida, nunca tracejada */
+.idf-linha { fill: none; stroke-width: var(--graf-linha); stroke-linecap: round; stroke-linejoin: round; }
+.idf-guia { opacity: 0; transition: opacity var(--t-toque) var(--ease-troca); }   /* guia vertical + pontos do hover */
+line.idf-guia, .idf-guia line { stroke: var(--graf-cursor); stroke-width: 1.5; }
+.idf-dado { transition: opacity var(--t-toque) var(--ease-troca), filter var(--t-toque) var(--ease-troca); }
+.idf-esmaece { opacity: 0.3; }
+
+/* Visão em tabela: o equivalente acessível de todo gráfico */
+.idf-tabela-vista { overflow-x: auto; }
+.idf-tabela-vista table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.idf-tabela-vista th, .idf-tabela-vista td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.idf-tabela-vista th { color: var(--soft); font-weight: 600; }
+.idf-tabela-vista .idf-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ============================== LEGENDA ============================== */
+/* Itens de legenda. Como <button aria-pressed> ligam e desligam a série (ao menos uma fica ligada). */
+.idf-legenda { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.idf-legenda__item {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 11px 4px 9px;
+  font: inherit; font-size: 12.5px; color: var(--text);
+  background: var(--surface-2); border: 0; border-radius: 999px;
+  transition: opacity var(--t-troca) var(--ease-troca), background-color var(--t-troca) var(--ease-troca);
+}
+.idf-legenda__item::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--graf-destaque)); }
+button.idf-legenda__item { cursor: pointer; }
+button.idf-legenda__item:disabled { cursor: default; opacity: 1; }
+button.idf-legenda__item[aria-pressed="false"] { opacity: 0.6; color: var(--soft); }
+button.idf-legenda__item[aria-pressed="false"]::before { background: var(--graf-outros); }
+button.idf-legenda__item:focus-visible { outline: 3px solid var(--graf-destaque); outline-offset: 2px; }
+@media (pointer: coarse) { button.idf-legenda__item { min-height: 44px; } }
+
+/* ============================== DICA (tooltip) ============================== */
+.idf-dica {
+  position: absolute; z-index: 6; pointer-events: none; opacity: 0; white-space: nowrap;
+  transform: translate(-50%, -112%);
+  padding: 10px 12px; font-size: 12.5px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: 0 12px 32px -8px rgb(20 22 46 / 0.28);
+  transition: opacity var(--t-toque) var(--ease-troca);
+}
+.idf-dica[data-aberta="true"] { opacity: 1; }
+.idf-dica[data-embutida] { position: static; transform: none; opacity: 1; pointer-events: auto; }
+.idf-dica b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--soft); }
+.idf-dica__linha { display: flex; align-items: center; gap: 8px; line-height: 1.7; }
+.idf-dica__linha i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.idf-dica__linha > span:last-child { margin-left: auto; padding-left: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.idf-dica__total { margin-top: 3px; border-top: 1px solid var(--line); }
+
+/* ============================== NÚMEROS ============================== */
+/* Delta: variação com sinal e período nomeado. data-bom="false" quando subir (ou cair) é ruim. */
+.idf-delta {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px;
+  font-size: 12px; font-weight: 700; border-radius: 999px; background: var(--ok-soft); color: var(--ok);
+}
+.idf-delta[data-bom="false"] { background: var(--danger-soft); color: var(--danger); }
+.idf-kpi .idf-delta { margin-top: 6px; color: var(--ok); }
+.idf-kpi .idf-delta[data-bom="false"] { color: var(--danger); }
+.idf-kpi svg { display: block; width: 100%; max-width: 160px; height: auto; margin-top: 10px; overflow: visible; }
+/* Número de destaque da tela: um por vista, mesma fonte do resto, algarismos proporcionais */
+.idf-numero-grande { font-size: clamp(40px, 6vw, 56px); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+
+/* ============================== BOTÕES DE ALTERNAR ============================== */
+.idf-alterna { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: var(--radius-lg); }
+.idf-alterna button {
+  min-height: 30px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--soft);
+  background: none; border: 0; border-radius: var(--radius); cursor: pointer;
+  transition: background-color var(--t-troca) var(--ease-troca), color var(--t-troca) var(--ease-troca);
+}
+.idf-alterna button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.idf-alterna button:focus-visible { outline: 3px solid var(--graf-destaque); outline-offset: 2px; }
+@media (pointer: coarse) { .idf-alterna button { min-height: 44px; } }
+.idf-acoes { display: flex; gap: 2px; }
+.idf-acoes button {
+  min-height: 28px; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--soft);
+  background: none; border: 0; border-radius: var(--radius); cursor: pointer;
+}
+.idf-acoes button:hover { background: var(--surface-2); color: var(--text); }
+.idf-acoes button[aria-pressed="true"] { color: var(--brand-text, var(--graf-destaque)); }
+.idf-acoes button:focus-visible { outline: 3px solid var(--graf-destaque); outline-offset: 2px; }
+
+/* ============================== RANKING (barras horizontais) ============================== */
+.idf-ranking { display: grid; gap: 4px; }
+.idf-ranking__linha {
+  display: grid; grid-template-columns: 96px 1fr 56px; gap: 10px; align-items: center;
+  margin: 0 -8px; padding: 6px 8px; font-size: 13px; border-radius: var(--radius);
+  transition: background-color var(--t-toque) var(--ease-troca), opacity var(--t-toque) var(--ease-troca);
+}
+.idf-ranking__linha:hover { background: var(--surface-2); }
+.idf-ranking__linha.idf-esmaece { opacity: 0.4; }
+.idf-ranking__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idf-ranking__trilho { height: 14px; }
+.idf-ranking__barra {
+  height: 100%; background: var(--c, var(--graf-destaque)); border-radius: 3px var(--graf-raio-ponta) var(--graf-raio-ponta) 3px;
+  transform-origin: left; transition: width var(--t-grafico) var(--ease-entra);
+}
+.idf-ranking__valor { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.idf-ranking__valor small { display: block; font-size: 11px; font-weight: 400; color: var(--soft); }
+
+/* ============================== BARRA SEGMENTADA (substitui rosca e pizza) ============================== */
+.idf-seg { display: flex; gap: var(--graf-vao); height: 30px; }
+.idf-seg__parte {
+  display: flex; align-items: center; padding-left: 9px; min-width: 0; overflow: hidden;
+  font-size: 12px; font-weight: 700; white-space: nowrap; border-radius: var(--graf-raio-ponta);
+  background: var(--c, var(--graf-destaque)); color: var(--sobre, var(--surface));
+  transition: opacity var(--t-toque) var(--ease-troca);
+}
+.idf-seg:hover .idf-seg__parte { opacity: 0.45; }
+.idf-seg:hover .idf-seg__parte:hover { opacity: 1; }
+.idf-seg[data-fina] { height: 8px; }
+.idf-seg[data-fina] .idf-seg__parte { padding: 0; border-radius: 999px; }
+
+/* ============================== MEDIDOR (uma razão contra um limite) ============================== */
+.idf-medidor__linha { display: grid; grid-template-columns: minmax(80px, 120px) 1fr minmax(90px, 130px); gap: 12px; align-items: center; margin: 14px 0; font-size: 13px; }
+.idf-medidor__trilho { height: 10px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--c, var(--graf-destaque)) 16%, var(--surface)); }
+.idf-medidor__preenche { height: 100%; border-radius: 999px; background: var(--c, var(--graf-destaque)); transform-origin: left; }
+.idf-medidor__estado { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: 12.5px; }
+
+/* ============================== CALENDÁRIO DE CALOR ============================== */
+.idf-calendario { display: grid; grid-template-columns: 28px 1fr; gap: 8px; font-size: 11px; color: var(--soft); }
+.idf-calendario__dias { display: grid; grid-template-rows: repeat(7, auto); gap: 4px; align-items: center; }
+.idf-calendario__grade { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: repeat(7, auto); gap: 4px; }
+.idf-calendario__dia { display: block; aspect-ratio: 1; border-radius: 5px; transition: transform var(--t-toque) var(--ease-troca); }
+.idf-calendario__dia:hover { position: relative; z-index: 2; transform: scale(1.25); outline: 2px solid var(--surface); }
+.idf-escala { display: flex; align-items: center; gap: 3px; margin-top: 12px; font-size: 11.5px; color: var(--soft); }
+.idf-escala i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+
+/* ============================== FUNIL (etapas ordenadas, rampa de um matiz) ============================== */
+.idf-funil__etapa { margin: 7px 0; text-align: center; }
+.idf-funil__barra {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 170px; height: 38px; margin: 0 auto; padding: 0 14px;
+  font-size: 13px; font-weight: 700; border-radius: var(--radius); background: var(--c); color: var(--sobre, var(--text));
+  transition: transform var(--t-toque) var(--ease-troca);
+}
+.idf-funil__barra:hover { transform: scaleX(1.02); }
+.idf-funil__etapa small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--soft); }
+
+/* ============================== ANIMAÇÕES (data-anim) ============================== */
+/* Entrada dos gráficos. Anime transform e opacity; a única exceção é o traço da linha (stroke-dashoffset),
+   que só vale em <path pathLength="1">. Atraso individual pelo custom property --d. */
+@keyframes idf-desenha    { from { stroke-dashoffset: 1 } }
+@keyframes idf-cresce-x   { from { transform: scaleX(0) } }
+@keyframes idf-cresce-y   { from { transform: scaleY(0) } }
+@keyframes idf-pop        { from { transform: scale(0) } }
+@keyframes idf-surge      { from { opacity: 0 } }
+
+[data-anim="linha"]    { stroke-dasharray: 1; animation: idf-desenha var(--t-grafico-linha) var(--ease-entra) both; }
+[data-anim="cresce-x"] { transform-box: fill-box; transform-origin: left;   animation: idf-cresce-x var(--t-grafico) var(--d, 0s) var(--ease-entra) both; }
+[data-anim="cresce-y"] { transform-box: fill-box; transform-origin: bottom; animation: idf-cresce-y var(--t-grafico) var(--d, 0s) var(--ease-entra) both; }
+[data-anim="pop"]      { transform-box: fill-box; transform-origin: center; animation: idf-pop      var(--t-grafico) var(--d, 0s) var(--ease-pop) both; }
+[data-anim="surge"]    { animation: idf-surge var(--t-grafico) var(--d, 0s) var(--ease-troca) both; }

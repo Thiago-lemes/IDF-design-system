@@ -10,7 +10,8 @@
     "./cor": "./src/tokens/cor.mjs",
     "./series.css": "./src/tokens/series.css",
     "./shell.css": "./src/shell/shell.css",
-    "./primitivos.css": "./src/shell/primitivos.css"
+    "./primitivos.css": "./src/shell/primitivos.css",
+    "./graficos.css": "./src/charts/graficos.css"
   },
   "files": [
     "src"

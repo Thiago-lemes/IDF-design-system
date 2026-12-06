@@ -30,6 +30,7 @@ const CSS = [
   ["series", "tokens/series.css"],
   ["shell", "shell/shell.css"],
   ["primitivos", "shell/primitivos.css"],
+  ["graficos", "charts/graficos.css"],
 ];
 
 /** Os arquivos que o design system entrega: o CSS de `@idf/ui` e todo o TypeScript de `@idf/core`. */

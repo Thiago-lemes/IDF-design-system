@@ -33,12 +33,12 @@ Depois **traga o design system para dentro do projeto**. O projeto não depende 
 node "${CLAUDE_PLUGIN_ROOT}/packages/create-idf-app/bin/idf-sync.mjs" --destino src/idf
 ```
 
-Isso copia o CSS (`src/idf/css/`: tokens, animações, marca, cores de categoria, shell e primitivos) e o núcleo em TypeScript (`src/idf/core/`: cliente da API, painel de erro, menu recolhido, tema), com um cabeçalho em cada arquivo, e grava `src/idf/idf-lock.json` com a impressão digital de cada um.
+Isso copia o CSS (`src/idf/css/`: tokens, animações, marca, cores de categoria, shell, primitivos e gráficos) e o núcleo em TypeScript (`src/idf/core/`: cliente da API, painel de erro, menu recolhido, tema), com um cabeçalho em cada arquivo, e grava `src/idf/idf-lock.json` com a impressão digital de cada um.
 
 Em seguida, no app:
 
 - acrescente ao `package.json` os atalhos `idf:sincronizar` e `idf:verificar`, que chamam o `idf-sync.mjs` do design system (ajuste o caminho para onde ele está na máquina; sem `--verificar` copia, com ele só confere);
-- importe o CSS de `src/idf/css/` uma vez, na raiz, **nesta ordem**: `tokens.css`, `motion.css`, `marca.css`, `series.css`, `shell.css`, `primitivos.css` e por último `src/tema.css`;
+- importe o CSS de `src/idf/css/` uma vez, na raiz, **nesta ordem**: `tokens.css`, `motion.css`, `marca.css`, `series.css`, `shell.css`, `primitivos.css`, `graficos.css` e por último `src/tema.css`;
 - importe o TypeScript de `src/idf/core/` por caminho relativo. Não existe pacote `@idf/*` para instalar: os nomes `@idf/ui` e `@idf/core` são só pastas do design system;
 - ponha `data-produto="<slug de idf.json>"` e, se for expressivo, `data-registro="expressivo"` no elemento raiz;
 - use o CSS do shell e dos primitivos e o painel de erro que vêm na cópia. O adaptador do framework (o componente que liga o CSS ao núcleo) é do projeto: fino, sem regra de negócio. Se algo ainda não existir no design system, siga `docs/padroes.md` e **não invente um estilo próprio**: avise o usuário de que falta no design system;

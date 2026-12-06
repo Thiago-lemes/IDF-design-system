@@ -4,6 +4,28 @@
 
 > **Em uma frase:** é o "kit de identidade" dos sistemas da Igreja IDF. Quem for criar um sistema novo diz **o nome, para que serve e a cor**, e todo o resto (aparência, menus, segurança, mensagens de erro) já vem pronto e igual aos demais.
 
+## O que é este projeto
+
+Um **guia vivo de como os sistemas da IDF devem ser**, mais as ferramentas para aplicá-lo. Ele reúne em um só lugar:
+
+- **Regras:** os cinco padrões (menu, topo, venda, segurança, erros) em [`docs/padroes.md`](docs/padroes.md).
+- **Peças prontas:** CSS (`@idf/ui`) e código TypeScript sem framework (`@idf/core`) para o menu, o tema claro/escuro, o painel de erro e o cliente da API.
+- **Ferramentas:** um gerador de tema a partir de nome e cor, e um sincronizador que leva as peças para dentro de cada projeto.
+- **Skills do Claude Code:** receitas que fazem o assistente criar ou adaptar um sistema do jeito da IDF.
+
+> **Importante:** este repositório **não é uma biblioteca para instalar**. Nenhum sistema depende dele para compilar. Cada sistema leva uma **cópia** do que precisa (veja [Como um sistema usa o design system](#como-um-sistema-usa-o-design-system)).
+
+## Comece por aqui
+
+| Eu quero... | Vá para |
+| --- | --- |
+| Entender o projeto sem ser da área técnica | [Para quem não é de tecnologia](#para-quem-não-é-de-tecnologia) |
+| **Ver** como fica, sem instalar nada | Abra [`docs/visual/index.html`](docs/visual/index.html) no navegador |
+| **Criar** um sistema novo | [Como usar, caminho A](#a-criar-um-sistema-novo) |
+| **Alinhar** um sistema que já existe | [Como usar, caminho B](#b-alinhar-um-sistema-que-já-existe) |
+| **Atualizar** um sistema depois que o design system mudou | [Como usar, caminho C](#c-atualizar-um-sistema-depois) |
+| Mexer no próprio design system | [Mexer neste repositório](#mexer-neste-repositório) |
+
 ---
 
 ## Para quem não é de tecnologia
@@ -25,7 +47,7 @@ Pense numa **rede de franquias**. Toda loja da rede tem o mesmo padrão: uniform
 
 ### Ver como fica
 
-Abra o arquivo [`docs/visual/index.html`](docs/visual/index.html) no navegador (duplo clique, sem instalar nada). São cinco páginas para mexer: a família visual, o catálogo de componentes (digite um nome e uma cor e veja tudo se ajustar), os padrões funcionando (menu, tela de venda, painel de erro), as animações padrão e a marca da igreja em carregamento. Os dados são exemplos inventados.
+Abra o arquivo [`docs/visual/index.html`](docs/visual/index.html) no navegador (duplo clique, sem instalar nada). São seis páginas para mexer: a família visual, o catálogo de componentes (digite um nome e uma cor e veja tudo se ajustar), os padrões funcionando (menu, tela de venda, painel de erro), as animações padrão, a marca da igreja em carregamento e os gráficos (troque a cor da marca e o tema e veja o padrão se ajustar). Os dados são exemplos inventados.
 
 ### O que uma pessoa ganha com isso
 
@@ -72,7 +94,7 @@ O gerador devolve o visual completo da Lojinha, com o verde aplicado em botões,
 
 | Pasta | O que é | Situação |
 | --- | --- | --- |
-| `packages/ui` | `@idf/ui`: tokens em CSS, animações (`motion.css`), marca em carregamento (`marca.css`), cálculo automático de cor com contraste AA, **o CSS do shell** (`shell.css`: menu lateral, topo com tema, sino e avatar, barra de abas no celular), **os primitivos** (`primitivos.css`: cartão, indicadores, estado vazio, carregando, painel de erro) e a **paleta de categorias** (`series.css`: `--serie-1` a `--serie-6`) | Pronto, com testes. **Falta:** botão, campos, tabela, selo, alerta, aviso rápido e diálogo (hoje vivem no CSS do hub e do Pastinho) |
+| `packages/ui` | `@idf/ui`: tokens em CSS, animações (`motion.css`), marca em carregamento (`marca.css`), cálculo automático de cor com contraste AA, **o CSS do shell** (`shell.css`: menu lateral, topo com tema, sino e avatar, barra de abas no celular), **os primitivos** (`primitivos.css`: cartão, indicadores, estado vazio, carregando, painel de erro) a **paleta de categorias** (`series.css`: `--serie-1` a `--serie-6`) e os **gráficos** (`graficos.css`: legenda, dica, ranking, barra segmentada, medidor, calendário de calor, funil, animações de entrada e escalas de cor) | Pronto, com testes. **Falta:** botão, campos, tabela, selo, alerta, aviso rápido e diálogo (hoje vivem no CSS do hub e do Pastinho) |
 | `packages/core` | `@idf/core`: TypeScript puro, sem framework. Cliente da API (cookie, cabeçalho anti-CSRF, erros no formato Problem Details), painel de erro (remove dado sensível e gera o código de suporte), menu recolhido, tema claro/escuro e o estado que liga tudo a React, Vue ou JS puro | Pronto, com testes. Em uso no hub; o Pastinho ainda não migrou |
 | `packages/create-idf-app` | O gerador (`idf-app.mjs`): recebe nome + cor e entrega `tema.css`, `manifest.webmanifest` e `idf.json`. E o **sincronizador** (`idf-sync.mjs`): copia para o projeto o CSS e o núcleo e confere se a cópia está em dia | Pronto, com testes. **Falta:** gerar o projeto inteiro (menu, service worker, ícones) |
 | `skills/idf-novo-sistema` | Skill para criar sistema novo, escrever telas e revisar | Pronta (v0.1) |
@@ -91,62 +113,91 @@ O que acontece, em português simples: quem cria ou atualiza um sistema **consul
 - **Atualizar é um comando** (`idf-sync.mjs`) ou uma frase para a skill ("atualize o design system neste projeto"). Ele mostra o que mudou, avisa se alguém editou a cópia à mão e não sobrescreve sem permissão.
 - **O custo desse modelo é o desvio:** a cópia é uma foto de um momento. Se ninguém sincronizar, o projeto envelhece. Por isso existe o `--verificar`.
 
-### Qual skill escolher?
+## Como usar
 
-- **Vou criar um sistema do zero** → `idf-novo-sistema`
-- **Já tenho um sistema e quero alinhá-lo ao padrão** → `idf-adotar-arquitetura`
-- **O design system mudou e quero atualizar um projeto** → `idf-novo-sistema` (Modo 4, sincronizar)
+Pré-requisito: **Node 20 ou mais recente**. Não há dependências para instalar.
 
-### Como usar
+Há três caminhos, conforme a situação. O jeito mais simples é pelo **Claude Code** com as skills; os comandos abaixo mostram o que acontece por baixo e servem para quem prefere a linha de comando.
 
-**1. Rodar os testes** (precisa de Node 20 ou mais recente; não há dependências para instalar):
+### Preparação (uma vez): instalar as skills
 
-```bash
-npm test
-```
-
-**2. Gerar o tema de um sistema:**
-
-```bash
-node packages/create-idf-app/bin/idf-app.mjs \
-  --nome "Lojinha IDF" --sobre "Estoque, vendas e caixa" --cor "#0b7a68" --saida ./meu-app
-```
-
-O que cada parte significa:
-
-| Opção | Para que serve |
-| --- | --- |
-| `--nome` | Nome do sistema |
-| `--sobre` | Uma frase dizendo para que ele serve |
-| `--cor` | A cor da marca, em formato hexadecimal (ex.: `#0b7a68`) |
-| `--saida` | Pasta onde os arquivos serão criados |
-| `--publico` *(opcional)* | Use quando o sistema for para o público em geral: botões e letras maiores, visual mais acolhedor. Sem ele, o visual é o "de equipe", mais compacto |
-| `--simular` *(opcional)* | Só mostra o relatório de contraste, sem criar nenhum arquivo |
-
-**3. Levar o design system para um projeto (e atualizar depois):**
-
-```bash
-# copia o CSS e o núcleo para src/idf e grava o idf-lock.json
-node packages/create-idf-app/bin/idf-sync.mjs --destino ../meu-app/src/idf
-
-# só confere: está em dia? alguém editou a cópia? (sai com código 1 se algo divergir)
-node packages/create-idf-app/bin/idf-sync.mjs --destino ../meu-app/src/idf --verificar
-```
-
-`--forcar` sobrescreve um arquivo que foi editado à mão no projeto; use só depois de decidir o que fazer com a edição.
-
-### Como instalar a skill
-
-**Opção recomendada: plugin do Claude Code** (o repositório já está publicado):
+No Claude Code:
 
 ```
 /plugin marketplace add Thiago-lemes/IDF-design-system
 /plugin install idf-design-system
 ```
 
-**Opção manual:** copiar a pasta da skill para `.claude/skills/` do seu projeto.
+Alternativa manual: copiar a pasta de uma skill para `.claude/skills/` do seu projeto. A `idf-adotar-arquitetura` funciona sozinha, pois leva a arquitetura junto. Já a `idf-novo-sistema` também precisa do gerador (`packages/create-idf-app`) e de `docs/padroes.md`, então para ela prefira o plugin.
 
-> A `idf-adotar-arquitetura` funciona sozinha, pois leva a arquitetura junto. Já a `idf-novo-sistema` também precisa do gerador (`packages/create-idf-app`) e de `docs/padroes.md`. Por isso, para ela, prefira o plugin.
+### A. Criar um sistema novo
+
+**Pelo Claude Code** (recomendado). Peça em uma frase e a skill `idf-novo-sistema` conduz o resto:
+
+> "Crie o sistema Lojinha IDF, para estoque, vendas e caixa, com a cor #0b7a68."
+
+**Pela linha de comando**, só o tema:
+
+```bash
+node packages/create-idf-app/bin/idf-app.mjs   --nome "Lojinha IDF" --sobre "Estoque, vendas e caixa" --cor "#0b7a68" --saida ./meu-app
+```
+
+Isso cria, dentro de `./meu-app`:
+
+| Arquivo | O que é |
+| --- | --- |
+| `src/tema.css` | As cores da marca (claro e escuro), já ajustadas para ter contraste AA |
+| `public/manifest.webmanifest` | Dados para instalar o sistema no celular (PWA) |
+| `idf.json` | Registro do sistema: nome, descrição, cor e perfil (equipe ou público) |
+
+| Opção | Para que serve |
+| --- | --- |
+| `--nome` | Nome do sistema |
+| `--sobre` | Uma frase dizendo para que ele serve |
+| `--cor` | A cor da marca, em hexadecimal (ex.: `#0b7a68`) |
+| `--saida` | Pasta onde os arquivos serão criados |
+| `--publico` *(opcional)* | Para o público em geral: botões e letras maiores, visual mais acolhedor. Sem ele, o visual é o "de equipe", mais compacto |
+| `--simular` *(opcional)* | Só mostra o relatório de contraste, sem criar nenhum arquivo |
+
+Dica: rode primeiro com `--simular` para ver se a cor escolhida passa no contraste. Em seguida, leve o CSS e o núcleo para o projeto com o caminho C (o primeiro `idf-sync` é a "instalação").
+
+> O gerador ainda não monta o projeto inteiro (menu, service worker, ícones). Hoje ele entrega o tema; o restante vem da skill e da cópia sincronizada.
+
+### B. Alinhar um sistema que já existe
+
+No Claude Code, dentro do projeto, peça: *"adapte este projeto ao padrão IDF"*. A skill `idf-adotar-arquitetura` começa por um **diagnóstico** (o que já bate, o que falta) e depois adapta **por fases**, para você revisar cada passo em vez de receber tudo de uma vez.
+
+### C. Atualizar um sistema depois
+
+Quando o design system mudar, traga a mudança para o projeto. Pelo Claude Code, diga *"atualize o design system neste projeto"* (skill `idf-novo-sistema`, Modo 4). Pela linha de comando:
+
+```bash
+# copia (ou atualiza) o CSS e o núcleo em src/idf e grava o idf-lock.json
+node packages/create-idf-app/bin/idf-sync.mjs --destino ../meu-app/src/idf
+
+# só confere: está em dia? alguém editou a cópia? (sai com código 1 se algo divergir)
+node packages/create-idf-app/bin/idf-sync.mjs --destino ../meu-app/src/idf --verificar
+```
+
+`--forcar` sobrescreve um arquivo que foi editado à mão no projeto; use só depois de decidir o que fazer com a edição. Uma boa prática é rodar o `--verificar` no CI do projeto.
+
+### Qual skill escolher?
+
+| Situação | Skill |
+| --- | --- |
+| Criar um sistema do zero | `idf-novo-sistema` |
+| Alinhar um sistema existente ao padrão | `idf-adotar-arquitetura` |
+| Atualizar um projeto depois de mudanças aqui | `idf-novo-sistema` (Modo 4, sincronizar) |
+
+### Mexer neste repositório
+
+Para quem vai evoluir o próprio design system:
+
+```bash
+npm test    # testes do @idf/ui, do gerador/sincronizador e do @idf/core
+```
+
+Regra de ouro: **mude aqui, sincronize nos projetos.** Nunca edite a cópia em `src/idf` de um sistema; ela é só leitura e a próxima sincronização avisaria da divergência.
 
 ---
 
